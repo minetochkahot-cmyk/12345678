@@ -1,0 +1,25 @@
+
+workflows:
+  android-apk:
+    name: NFT Hunter APK
+    max_build_duration: 60
+    instance_type: linux_x2
+    environment:
+      java: 17
+    scripts:
+      - name: Extract Android project
+        script: |
+          mkdir extracted
+          unzip NFTHunter-Dolphy-Style.zip -d extracted
+          PROJECT=$(find extracted -name settings.gradle -o -name settings.gradle.kts | head -n 1)
+          if [ -z "$PROJECT" ]; then
+            echo "settings.gradle not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$PROJECT")" >> $CM_ENV
+      - name: Build debug APK
+        script: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+    artifacts:
+      - "**/build/outputs/apk/debug/*.apk"
