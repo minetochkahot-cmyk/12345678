@@ -1,27 +1,33 @@
 
-plugins {
-    id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
-}
+workflows:
+  android-apk:
+    name: NFT Hunter APK
+    max_build_duration: 60
+    instance_type: mac_mini
 
-android {
-    namespace 'com.nfthunter.app'
-    compileSdk 35
+    environment:
+      java: 17
 
-    defaultConfig {
-        applicationId 'com.nfthunter.app'
-        minSdk 24
-        targetSdk 35
-        versionCode 1
-        versionName '1.0'
-    }
+    scripts:
+      - name: Extract Android project
+        script: |
+          mkdir -p extracted
+          unzip -o NFTHunter-Dolphy-Style.zip -d extracted
+          PROJECT=$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)
 
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
+          if [ -z "$PROJECT" ]; then
+            echo "ERROR: settings.gradle not found"
+            exit 1
+          fi
 
-    kotlinOptions {
-        jvmTarget = '17'
-    }
-}
+          PROJECT_DIR=$(dirname "$PROJECT")
+          echo "Project directory: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$CM_ENV"
+
+      - name: Build NFT Hunter APK
+        script: |
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+    artifacts:
+      - "**/build/outputs/apk/debug/*.apk"
